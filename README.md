@@ -37,8 +37,20 @@ See [technical report and exact successful sequence (Spanish)](docs/INVESTIGACIO
 - `SHA256SUMS.txt` — SHA-256 of the archived source and binaries.
 - `build.sh` — reproducible compile recipe using Clang and LLD (17.0.0 used in the verification). `ExternalOpen` uses `-Os`, the other four use `-O2`. The five rebuilt files matched the corresponding archived files after ignoring the PE/COFF timestamp; physical tests were on the archived binaries.
 
-## Credits and publication
+## Credits and acknowledgments
 
-Hardware investigation, physical testing and results: repository owner (add your preferred attribution). AI-assisted analysis and C tool development: ChatGPT (OpenAI). Upstream concepts and dependencies: [ZEDK](https://github.com/kohlschuetter/zedk), [Smokeless UMAF](https://github.com/DavidS95/Smokeless_UMAF), [TianoCore EDK II](https://github.com/tianocore/edk2), [UEFI specifications](https://uefi.org/specifications). Firmware belongs to its respective rights holders. This is an independent board-specific case study, not an official TexHoo/AMD tool or a fork of Smokeless.
+- **Hardware research, experimental testing and validation:** [DAPHlxD](https://github.com/DAPHlxD).
+- **AI-assisted firmware analysis, C tool development and documentation:** ChatGPT (OpenAI).
 
-This archive intentionally excludes the BIOS dumps, full IFR dumps, NVRAM dumps, AMI utilities, and third-party binaries (including ZEDK and Smokeless). Obtain dependencies from upstream. The source contains a short exact IFR signature for identifying the target form; review redistribution rights and choose a license before public release. No license has been selected on your behalf. Consider publishing the report and evidence first, then sources and releases after review. The repository has not been uploaded to GitHub.
+### Upstream projects and references
+
+- [ZEDK](https://github.com/kohlschutter/zedk)
+- [Smokeless UMAF](https://github.com/DavidS95/Smokeless_UMAF)
+- [TianoCore EDK II](https://github.com/tianocore/edk2)
+- [UEFI specifications](https://uefi.org/specifications)
+
+This is an independent experimental research project, not an official TexHoo, AMD or AMI tool.
+
+BIOS dumps, NVRAM dumps, full IFR dumps and proprietary third-party binaries are intentionally excluded. Firmware and third-party components belong to their respective rights holders.
+
+Redistribution rights and licensing are pending review. Use the experimental utilities at your own risk.
