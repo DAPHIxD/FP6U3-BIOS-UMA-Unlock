@@ -1,4 +1,4 @@
-# FP6U3 UMA Research — TexHoo ZNR / Ryzen 7 7730U
+# FP6U3 BIOS UMA Research — TexHoo ZNR / Ryzen 7 7730U
 
 **Case study / experimental UEFI utilities.** 28–29 November 2026. A single physical TexHoo ZNR with 32 GiB DDR4 was tested. The factory AMI menu offered up to 4 GiB of reserved UMA. Windows successfully booted with 8 and 16 GiB, and subsequently with 8 GiB again. No modified ROM image was flashed. Firmware settings were persistently changed through the firmware's configuration path; this is not a risk-free or universal tool.
 
