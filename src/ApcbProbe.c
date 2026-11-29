@@ -1,3 +1,4 @@
+#include "signature_sha256.h"
 /* TexHoo FP6U3: read-only APCB UMA diagnostic, based on local ROM disassembly.
  * Does not call any APCB write/flush method or UEFI SetVariable.
  * Getter can change internal volatile selection state in AMD's driver.
@@ -41,15 +42,15 @@ static void token(APCB*p,U32 id){U8 group=0xff;U32 v=0xffffffff;STATUS r=p->get3
 STATUS efi_main(HANDLE image,ST *s){(void)image;st=s;RT*rt=(RT*)s->runtime;APCB*p=0;U8 a[0x5a8],b[0x146];N n=sizeof(a);U32 at=0;STATUS r;
  say(L("APCB Probe - FP6U3 - read only\r\n"));
  r=rt->getvar(L("AmdSetup"),&amd,&at,&n,a);say(L("AmdSetup status: "));hex(r);say(L("Size: "));hex(n);if(r||n!=sizeof(a)){say(L("Unexpected AmdSetup. Stop.\r\n"));return UNSUPPORTED;}
- say(L("AMD UMA mode: "));hex(a[0xc1]);say(L("AMD UMA MiB: "));hex(rd(a+0xc4));say(L("CBS hash field: "));hex(rd(a+8));
+ say(L("AMD UMA mode: "));hex(a[0xc1]);say(L("AMD UMA MiB: "));hex(rd(a+0xc4));
  n=sizeof(b);r=rt->getvar(L("Setup"),&ami,&at,&n,b);say(L("AMI Setup status: "));hex(r);if(r||n!=sizeof(b)){say(L("Unexpected AMI Setup. Stop.\r\n"));return UNSUPPORTED;}say(L("AMI UMA MiB: "));hex(rd(b+0x133));
  r=s->boot->locate(anchor,0,(void**)&p);say(L("APCB LocateProtocol: "));hex(r);if(r||!p)return UNSUPPORTED;
  say(L("APCB revision: "));hex(p->revision);if(p->revision!=3)return UNSUPPORTED;
  /* In the supplied exact DXE image, protocol table RVA=0x7ee0,
     getter RVA=0xbc4. Require the expected relative address and prologue. */
  N addr=(N)p->get32;if(addr!=(N)p-0x731cULL){say(L("Unexpected protocol layout. No calls made.\r\n"));return UNSUPPORTED;}
- const U8 expected[]={0x48,0x89,0x5c,0x24,0x08,0x48,0x89,0x6c,0x24,0x10,0x48,0x89,0x74,0x24,0x18};
- const U8 *code=(const U8*)addr;for(N i=0;i<sizeof(expected);i++)if(code[i]!=expected[i]){say(L("Getter signature mismatch. No calls made.\r\n"));return UNSUPPORTED;}
- say(L("Getter layout matches supplied ROM.\r\n"));token(p,0x37b1f8cf);token(p,0xb331378e);
+ const U8 expected_sha256[32]={0x50,0x83,0x1d,0x48,0x5e,0xef,0xd1,0xc7,0x99,0xde,0x6a,0x49,0xbd,0xf0,0x7a,0xfb,0xae,0xff,0x34,0x88,0xd2,0x81,0xdb,0x0f,0xca,0x51,0x8f,0x7b,0x92,0xac,0x41,0x3c};
+ const U8 *code=(const U8*)addr;if(!sig_matches(code,15,expected_sha256)){say(L("Getter signature mismatch. No calls made.\r\n"));return UNSUPPORTED;}
+ say(L("Getter layout matches supplied ROM.\r\n"));token(p,0x37b1f8cf);
  say(L("Finished. No write/flush/reset requested.\r\n"));return 0;
 }

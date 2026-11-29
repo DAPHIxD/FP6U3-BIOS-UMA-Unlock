@@ -36,7 +36,7 @@ La comparación rehecha de NVRAM 2 GiB vs. 4 GiB identifica 133 variables por vo
 
 La comparación rehecha de las dos ROM de 16 MiB detecta 16 450 bytes distintos. En el bloque APCB de offset 0x5F9000 aparece el registro de 8 bytes a partir de 0x5F9CB4: token 0x37B1F8CF (little endian CF F8 B1 37) y valor de 32 bits, 0x800 en el dump 2G y 0x1000 en el dump 4G. El valor empieza en 0x5F9CB8. No se recomienda parchear ese offset directamente. Es evidencia de relación con UMA en esta revisión.
 
-ApcbProbe localiza el protocolo privado APCB, revisión 3, GUID 7189E04E-6284-4953-A543-A31F89A1A7BF, y valida el layout/prologue de la función de lectura. Consulta el token UMA en grupo 3 y un segundo token 0xB331378E, cuyo valor observado E2362095 coincidía con un campo de AmdSetup. Su semántica completa no se estableció. La etapa de diagnóstico ApcbStage2 mostró que era posible modificar temporalmente el token y restaurar el búfer completo, pero no pidió escritura persistente. ApcbCommit no se autorizó; no forma parte de este repositorio.
+ApcbProbe localiza el protocolo privado APCB, revisión 3, GUID 7189E04E-6284-4953-A543-A31F89A1A7BF, y valida el layout/prologue de la función de lectura. La versión histórica consultó el token UMA en grupo 3 y un segundo token auxiliar, cuyo valor coincidía con un campo de AmdSetup. Su semántica completa no se estableció; la revisión pública omite esa consulta y el valor observado por no ser necesarios. La etapa de diagnóstico ApcbStage2 mostró que era posible modificar temporalmente el token y restaurar el búfer completo, pero no pidió escritura persistente. ApcbCommit no se autorizó; no forma parte de este repositorio.
 
 ## 4. Cronología y errores
 
@@ -50,6 +50,8 @@ ApcbProbe localiza el protocolo privado APCB, revisión 3, GUID 7189E04E-6284-49
 8. CbsSync16 repitió el patrón con AMI=16384 y AMD=8192. Windows mostró 16G. La BIOS original mostró 2G al entrar, pero salir con Discard preservó los 16G. Se guardó 2G desde la BIOS original y se repitió el procedimiento 2→8; el usuario confirmó Windows 8G nuevamente.
 
 ## 5. Procedimiento observado (no receta universal)
+
+Este procedimiento describe los binarios históricos probados. Las nuevas compilaciones ApcbProbe y ExternalUMA incorporan huellas SHA-256 y requieren validación física. Véase [reproducción de huellas](REPRODUCCION.md).
 
 Dependencia: ZEDK 20260224 en USB FAT32, con `prepare-setup.nsh` y sus archivos originales. Conservar respaldos fuera del equipo. Verificar identidad y recuperación antes de cualquier prueba. El estado inicial de esta secuencia debe ser AMI/CBS/APCB=2G para CbsSync8. No forzar un preflight que falle. No cambiar otros parámetros.
 
@@ -85,7 +87,7 @@ Establecer un estado de referencia y comparar 2G con 4G; identificar las dos pre
 
 Smokeless documenta la sustitución del navegador de formularios por EDK II y advierte que algunas opciones no funcionan o pueden no guardarse, particularmente Setup de AMI. ZEDK reconoce esa inspiración y facilita la compilación desde fuentes. Nuestra investigación reutilizó el navegador de ZEDK y desarrolló cinco aplicaciones específicas; no requiere ejecutar ni redistribuir los binarios de Smokeless. Los archivos de Smokeless fueron útiles para contrastar su mecanismo y entender la diferencia entre ocultamiento y guardado, pero no son los que ejecutaron el cambio final.
 
-Referencias: https://github.com/DavidS95/Smokeless_UMAF ; https://github.com/kohlschuetter/zedk ; https://github.com/tianocore/edk2 ; https://uefi.org/specs/UEFI/2.10/35_HII_Configuration_Processing_and_Browser_Protocol.html ; https://uefi.org/specs/UEFI/2.11/34_HII_Protocols.html .
+Referencias: https://github.com/DavidS95/Smokeless_UMAF ; https://github.com/kohlschutter/zedk ; https://github.com/tianocore/edk2 ; https://uefi.org/specs/UEFI/2.10/35_HII_Configuration_Processing_and_Browser_Protocol.html ; https://uefi.org/specs/UEFI/2.11/34_HII_Protocols.html .
 
 ## 8. Limitaciones y publicación
 

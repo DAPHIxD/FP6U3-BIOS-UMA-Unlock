@@ -1,3 +1,4 @@
+#include "signature_sha256.h"
 /* ExternalUMA: FP6U3 RAM-only AMI HII expansion for the full external EDK II UiApp. No direct variable/APCB/SPI writes; UiApp can save persistent settings. Reboot removes the HII patch. */
 typedef unsigned char U8;
 typedef unsigned short U16;
@@ -84,8 +85,9 @@ static int inspect(const U8*p,N n,N*options,U32*mask){
  j+=len;}pos=end;}return matches;}
 static int readvars(RT*r){U8 a[0x5a8],b[0x146];N n=sizeof a;U32 at=0;STATUS x=r->getvar(L("AmdSetup"),&amdguid,&at,&n,a);if(x||n!=sizeof a)return 0;say(L("AMD menu flag: "));hex(a[0x1da]);say(L("AMD UMA MiB: "));hex(read32(a+0xc4));n=sizeof b;x=r->getvar(L("Setup"),&setupguid,&at,&n,b);if(x||n!=sizeof b)return 0;say(L("AMI menu flag: "));hex(b[0x127]);say(L("AMI UMA MiB: "));hex(read32(b+0x133));return 1;}
 
-/* Exact IFR question from user-supplied FP6U3 Setup.bin.efi. */
-static const U8 original[127]={0x05,0x9a,0xe7,0x00,0xe8,0x00,0xe3,0x00,0x01,0x00,0x33,0x01,0x10,0x12,0x40,0x00,0x00,0x00,0xff,0xff,0xff,0xff,0x00,0x00,0x00,0x00,0x5b,0x09,0x00,0x00,0x02,0x00,0x08,0x00,0x00,0x09,0x0a,0x05,0x00,0x02,0x02,0xff,0xff,0xff,0xff,0x09,0x0a,0xe3,0x04,0x02,0x02,0x40,0x00,0x00,0x00,0x09,0x0a,0xe4,0x04,0x02,0x02,0x80,0x00,0x00,0x00,0x09,0x0a,0xe5,0x04,0x02,0x02,0x00,0x01,0x00,0x00,0x09,0x0a,0xe6,0x04,0x02,0x02,0x00,0x02,0x00,0x00,0x09,0x0a,0xe7,0x04,0x02,0x02,0x00,0x04,0x00,0x00,0x09,0x0a,0xe8,0x04,0x02,0x02,0x00,0x08,0x00,0x00,0x09,0x0a,0x1c,0x06,0x02,0x02,0x00,0x0c,0x00,0x00,0x09,0x0a,0xe9,0x04,0x02,0x02,0x00,0x10,0x00,0x00,0x29,0x02};
+/* SHA-256 of the exact 127-byte IFR question from the local FP6U3 Setup module. */
+#define ORIGINAL_LEN 127
+static const U8 original_sha256[32]={0x1e,0x02,0xb4,0x2e,0xac,0x72,0xc6,0xd7,0xe1,0x22,0x91,0x28,0x1a,0x41,0x89,0x19,0xd1,0x5f,0xf4,0x70,0x4c,0xd2,0x32,0x91,0x59,0x53,0x73,0xa6,0xcf,0x7b,0x3b,0xe1};
 static const GUID strguid={0x0fd96974,0x23aa,0x4cdc,{0xb9,0xcb,0x98,0xd1,0x77,0x50,0x32,0x2a}};
 typedef struct HS HS;
 struct HS {void *newstr;STATUS (*get)(const HS*,const char*,HANDLE,U16,U16*,N*,void*);};
@@ -109,7 +111,7 @@ static int patch(const U8*p,N n,U8*out,N cap,U16 id8,U16 id16,N*used){
  N j=20,ins=0,pack=0;int count=0;
  while(j<n){if(n-j<4)return 0;U32 l=read32(p+j)&0xffffff;U8 typ=p[j+3];if(l<4||l>n-j)return 0;
  if(typ==2){if(l>0xffffff-20)return 0;N k=j+4,e=j+l;while(k<e){if(e-k<2)return 0;U8 z=p[k+1]&127;if(z<2||z>e-k)return 0;
- if(e-k>=sizeof original&&same(p+k,original,sizeof original)){count++;ins=k+sizeof original-2;pack=j;}k+=z;}}
+ if(p[k]==5&&z==26&&e-k>=ORIGINAL_LEN&&sig_matches(p+k,ORIGINAL_LEN,original_sha256)){count++;ins=k+ORIGINAL_LEN-2;pack=j;}k+=z;}}
  j+=l;}
  if(count!=1)return 0;
  copy(out,p,ins);U8 a[10]={9,10,0,0,2,2,0,0,0,0};a[2]=(U8)id8;a[3]=(U8)(id8>>8);w32(a+6,8192);copy(out+ins,a,10);a[2]=(U8)id16;a[3]=(U8)(id16>>8);w32(a+6,16384);copy(out+ins+10,a,10);copy(out+ins+20,p+ins,n-ins);w32(out+16,(U32)(n+20));w32(out+pack,read32(p+pack)+20);*used=n+20;return 1;}
@@ -137,7 +139,7 @@ STATUS efi_main(HANDLE image,ST*s){(void)image;if(!s||!s->out||!s->boot||!s->run
  say(L("EXTERNAL UMA PREFLIGHT PASS.\r\nAdding 8G and 16G to HII RAM database only.\r\n"));
  changed=1;r=db->update(db,target,mod);say(L("HII update status: "));hex(r);
  if(r||!verify(b,db,target,mod,ms)){say(L("Updated form not verified; restoring original.\r\n"));goto end;}
- say(L("EXTERNAL UMA PASS: original 9 + 8G + 16G.\r\nHII patch remains active for this boot only.\r\nRun UiApp.efi for the full external browser.\r\nUse AMI Setup > Advanced > Graphics Configuration.\r\nReboot to discard the RAM-only HII patch.\r\n"));
+ say(L("EXTERNAL UMA PASS: original 9 + 8G + 16G.\r\nHII patch remains active for this boot only.\r\nRun ExternalOpen.efi to open the verified AMI form.\r\nReboot to discard the RAM-only HII patch.\r\n"));
  changed=0;result=0;
 end:
  if(changed){r=db->update(db,target,orig);say(L("Restore original HII status: "));hex(r);if(r||!verify(b,db,target,orig,os)){say(L("HII RESTORE NOT VERIFIED. Do not save; reboot.\r\n"));result=ABORT;}else say(L("Original HII forms restored and verified.\r\n"));}
