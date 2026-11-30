@@ -1,0 +1,26 @@
+# Private firmware dumps
+*.rom
+*.fd
+*.cap
+*.bin
+NVRAM*
+BIOS_*
+*.ifr.txt
+
+# Build artifacts
+*.obj
+*.o
+build/
+
+# Python
+__pycache__/
+*.pyc
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Private research
+private/
+backups/
+dumps/
